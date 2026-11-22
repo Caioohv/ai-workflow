@@ -17,6 +17,7 @@ One or more task paths in `workflow/tasks/to-review/`. No path → every task th
    - Find its change: commits with its trailer (`git log --format=%h --grep='^Task: NN-slug$'`, then `git show <sha>`), plus the uncommitted changes (`git status --short`, `git diff HEAD`) when the task was the last one implemented. Open other files only for context the diff needs.
    - **First review:** check every AC (met / unmet against the code and real output), `definition.md` conventions, in-scope bugs and edge cases, out-of-scope changes, relevant ADRs, and the checklists of the skills on its **Skills** line (load them).
    - **Fix round** (the task has `## Review`): check only that each issue of the latest round is resolved and the fix didn't break what it touches. Don't re-review the rest.
+   - **Tests:** the diff adds behavior or fixes a bug → check it against the review lens of `test-strategy` (an AC with logic has a test at the right level; a fix has a regression test).
    - **Lenses, whatever the Skills line says:** the diff reaches a security surface (input, auth, data access, uploads, redirects, outbound URLs, secrets) → load `secure-coding` and check its ✘ list. It adds polling, timers, realtime, retries, list queries, outbound calls or I/O over a collection → load `performance` and check its ✘ list. Skip a lens the diff doesn't touch.
 3. Run `workflow/verify.sh` once for the run, after reading the diffs. A failing check caused by a reviewed change rejects that task.
 4. In a batch, also look across tasks: duplicated helpers, diverging patterns for the same thing. Raise it on the later task.
@@ -28,7 +29,7 @@ One or more task paths in `workflow/tasks/to-review/`. No path → every task th
 
 ## What rejects
 
-Only: an unmet AC, a failing check caused by the change, an in-scope bug or unhandled error, a confirmed security flaw, a `High` performance anti-pattern (poll storm, N+1 on a list, unbounded query, event-loop block), an unjustified violation of an accepted ADR, or out-of-scope changes. Style nits outside `definition.md` and minor improvements never reject: approve and put them in `notes`.
+Only: an unmet AC, a failing check caused by the change, a missing test for an AC with logic or a fix without a regression test (when the project has a test setup), an in-scope bug or unhandled error, a confirmed security flaw, a `High` performance anti-pattern (poll storm, N+1 on a list, unbounded query, event-loop block), an unjustified violation of an accepted ADR, or out-of-scope changes. Style nits outside `definition.md` and minor improvements never reject: approve and put them in `notes`.
 
 Every issue is specific and actionable:
 - Bad: "improve error handling"

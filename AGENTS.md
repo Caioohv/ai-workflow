@@ -52,7 +52,11 @@ Invoke a skill with `$skill-name` followed by its input, or ask for it by name.
   `workflow/manual-tasks/NN-slug.md` from `workflow/templates/manual-task.md`: copy-paste
   commands grouped by where to run them, real project values, a check, what it unblocks.
 - Advance statuses only after completing the corresponding work and verification
-  (`workflow/verify.sh` runs the existing lint, typecheck, test and build compactly).
+  (`workflow/verify.sh` runs the existing lint, typecheck, test and build compactly;
+  use it instead of raw `npm run` scripts, narrowed with `--changed test` or
+  `test -- <file>` while iterating, and in full once before advancing).
+- Spend tokens on the change: `grep -n` before reading, line ranges of large files,
+  and the skills' fixed report formats.
   Report blockers and keep incomplete work out of `done/`.
 - Direct requests do not require creating a spec or step unless the user asks for
   that pipeline. Keep existing workflow state intact when changing harnesses.
@@ -62,7 +66,9 @@ Invoke a skill with `$skill-name` followed by its input, or ask for it by name.
 When an auto skill is invoked, process items sequentially. If subagent tools are
 available, create a fresh worker for each implementation/execution and a separate
 worker for review; continue those same workers for a task's fix rounds when the
-tool allows it. Give each worker the exact skill file to read, the item path,
+tool allows it. When the tool lets you choose a model or reasoning effort, use
+a fast model with low effort for orchestration, planning and steps, a capable one
+for implementation, and the strongest for review and security audits. Give each worker the exact skill file to read, the item path,
 and the shared context files; a skill name is not a registered Codex agent type.
 Wait for completion and verify the expected file transition before proceeding.
 

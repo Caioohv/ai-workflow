@@ -17,9 +17,9 @@ A step file path (e.g. `workflow/steps/todo/01-init-npm-project.md`), optionally
 2. Read `workflow/definition.md` and `workflow/project-memory.md` if they exist. List `workflow/decisions/` and read only the ADRs relevant to this step (`adr-decisions`).
 3. Load the skills on the step's **Skills** line (Skill tool, or read their `SKILL.md`) before touching code, and follow them. No line (older steps) → load at most 2 available skills whose descriptions match what you'll change; none for mechanical work.
 4. `mv` the step to `workflow/steps/in-progress/`. The folder is the status: there is no Status field to edit.
-5. Do what "What to do" describes. Use your judgment on details it leaves open, without going beyond it.
+5. Do what "What to do" describes. Use your judgment on details it leaves open, without going beyond it. Read only what the step needs (`grep -n`, then line ranges). While iterating, run the narrowest check (`workflow/verify.sh test -- <file>` or `--changed test`), never raw `npm run` scripts.
 6. **Verify (mandatory before `done`):**
-   - Run `workflow/verify.sh`. It runs the lint, typecheck, test and build scripts that exist and prints one line per check, plus the tail of failures only. Outside Node, run the stack's equivalent with trimmed output (`2>&1 | tail -40`).
+   - Run the full `workflow/verify.sh` once. It runs the lint, typecheck, test and build scripts that exist and prints one line per check, plus only the errors, failing tests and summary of failures. Outside Node, run the stack's equivalent with trimmed output (`2>&1 | tail -40`).
    - Confirm the step's `## Check` against real output, not assumption.
    - Fix failures your change caused. Note pre-existing failures that have nothing to do with the step, but don't fix them.
 7. Finish with **one** shell command that appends the result and moves the file:

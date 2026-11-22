@@ -56,7 +56,7 @@ trabalho mecânico, `secure-coding` sempre que o step lida com entrada do usuár
 acesso a dados ou segredos, e `design-tools` em tudo que cria ou muda UI visível. Specs de task têm a mesma linha, usada pelo
 implementer e pelo reviewer. O executor roda
 `workflow/verify.sh` (lint, typecheck, test e build que existirem, uma linha por
-check e só o final do log das falhas) e devolve um relatório de 6 linhas, que o
+check e, nas falhas, só os erros, os testes que falharam e o resumo) e devolve um relatório de 6 linhas, que o
 `executor-auto` transforma no commit. Um step que depende de você volta para
 `steps/todo/` com o motivo e é retomado na próxima execução do `executor-auto`.
 
@@ -180,6 +180,46 @@ e lista as alternativas. É somente leitura: orienta, mas não executa outros ag
 | `executor` | `/executor <step>` | Executa um step, verifica com `workflow/verify.sh` e move para `done/` com resumo, ou de volta para `todo/` com nota "Blocked" |
 | `executor-auto` | `/executor-auto` | Roda os steps pendentes em sequência, um subagente novo por step e um Conventional Commit por step concluído; lista no fim o que precisa de você |
 
+### Modelo, esforço e ferramentas de cada agente (Claude Code)
+
+Cada agente em `.claude/agents/` declara no frontmatter o modelo (`model`), o esforço
+de raciocínio (`effort`) e as ferramentas que pode usar (`tools`). A regra: modelo
+rápido e esforço baixo para orquestrar e planejar, um modelo capaz para implementar,
+o mais forte para revisar e auditar segurança, que é onde um erro passa adiante.
+Restringir `tools` tira do contexto de cada subagente as definições de ferramentas
+que ele não usa.
+
+| Agente | Modelo | Esforço | Por quê |
+|---|---|---|---|
+| `orchestrator` | haiku | padrão | só lista pastas e recomenda um comando |
+| `todo-planner`, `define-steps`, `define-steps-auto` | sonnet | low | quebrar uma descrição em passos é trabalho estruturado e curto |
+| `executor-auto`, `implementer-auto` | sonnet | low | laço de controle: lê relatórios de 6 linhas e faz commits |
+| `executor` | sonnet | medium | steps são pequenos e verificáveis |
+| `spec-creator`, `spec-creator-auto` | sonnet | medium | critérios de aceite testáveis pedem algum cuidado |
+| `implementer` | sonnet | high | a maior parte do trabalho real |
+| `perf-scan` | sonnet | high | varredura ampla, achados medidos ou estimados |
+| `reviewer` | opus | medium | pega o que o implementer deixou passar; roda menos vezes com o review em lote |
+| `security-scan` | opus | high | um falso negativo custa caro |
+| `discover`, `design-system` | herda da sessão | herda | entrevistas com você |
+
+Para mudar, edite o frontmatter do agente (`model: inherit` usa o modelo da sessão).
+No Codex e no Antigravity, os orquestradores seguem a mesma regra quando a ferramenta
+de subagentes permite escolher modelo ou esforço.
+
+### Verificação compacta (`workflow/verify.sh`)
+
+Os agentes nunca rodam `npm run test` direto. O `verify.sh` roda lint, typecheck,
+test e build que existirem, imprime uma linha por check e, nas falhas, só as linhas
+que importam: erros, testes que falharam, `arquivo:linha` e o resumo. Progresso,
+cabeçalhos do npm e stack traces de `node_modules` ficam de fora.
+
+```bash
+workflow/verify.sh                       # tudo, uma vez antes de avançar o status
+workflow/verify.sh --changed test        # só os testes afetados pelas mudanças não commitadas (Jest, Vitest)
+workflow/verify.sh test -- src/a.spec.ts # um arquivo de teste enquanto itera
+VERIFY_LINES=60 workflow/verify.sh lint  # mais linhas por falha (padrão 30)
+```
+
 ## Skills
 
 Skills entram em ação automaticamente quando você mexe no código relacionado. São **ortogonais e componíveis**: skills de arquitetura são agnósticas de framework; skills de framework cobrem só a mecânica e delegam a arquitetura às skills de arquitetura (ex.: "Nest + DDD" carrega as duas, sem conflito).
@@ -217,6 +257,7 @@ Skills entram em ação automaticamente quando você mexe no código relacionado
 
 | Skill | Quando aplica |
 |-------|---------------|
+| `test-strategy` | Ao decidir quais testes uma mudança precisa: nível (unit, integration, contrato, componente, e2e), casos tirados dos critérios de aceite, teste de regressão que falha antes de cada correção de bug, testes determinísticos; também é a lente do reviewer |
 | `testing-jest` | Ao escrever testes com Jest — o que testar e o que mockar por camada (domínio, use case, repo, controller) |
 | `secure-coding` | Ao escrever, endurecer ou auditar código sensível (auth, crypto, queries, uploads, redirects, segredos) — threat check antes da feature, seguro por padrão com checklist OWASP/CWE; no modo auditoria só gera relatório |
 | `performance` | Ao escrever código com polling, realtime, retries, listas ou I/O em coleções, e ao otimizar ou auditar — push antes de polling, tudo limitado (timeout, paginação, concorrência), Web Vitals, bundle, event loop; mede antes e depois; no modo auditoria só gera relatório |
@@ -235,6 +276,9 @@ A descrição de cada skill fica no contexto o tempo todo, inclusive em cada sub
 - descrições curtas (até 350 caracteres), só com o que a skill faz e os gatilhos; as fronteiras com outras skills ficam na seção "Out of scope" do corpo;
 - o corpo traz regras, escolhas padrão do projeto e checklist, não teoria que o modelo já conhece;
 - `CLAUDE.md`, `GEMINI.md` e `.agents/rules/rules.md` são curtos e não repetem as tabelas deste README;
+- cada agente do Claude Code tem modelo, esforço e ferramentas próprios (tabela em [Agentes](#modelo-esforço-e-ferramentas-de-cada-agente-claude-code)): orquestrar e planejar não paga o preço de implementar ou revisar;
+- os workers leem só o que a mudança pede (`grep -n` e depois trechos) e verificam com `workflow/verify.sh`, estreitado com `--changed` ou um arquivo enquanto iteram e completo uma vez no fim;
+- o `definition.md` fica abaixo de ~100 linhas, porque todo agente o lê;
 - `.claude/skills/` e `.agents/skills/` têm conteúdo idêntico, e os agentes de `.claude/agents/` têm o mesmo corpo das skills de pipeline, salvo as que mudam de propósito por harness.
 
 No pipeline de tasks:
@@ -247,7 +291,7 @@ No pipeline de tasks:
 No pipeline de steps, onde cada step abre um subagente novo:
 
 - o status é a pasta, sem campo `Status` para editar a cada movimento;
-- `workflow/verify.sh` roda todos os checks em uma chamada e mostra só o resumo e o final das falhas;
+- `workflow/verify.sh` roda todos os checks em uma chamada e, nas falhas, mostra só erros, testes que falharam e o resumo;
 - o executor responde em 6 linhas fixas, e o `executor-auto` faz o commit sem reler o step;
 - o `project-memory.md` tem uma linha por entrada, com limite de ~60 entradas, porque todo agente o lê.
 

@@ -93,4 +93,5 @@ describe('POST /orders', () => {
 
 - Camadas → `clean-architecture`; modelo de domínio → `ddd-tactical`.
 - Montagem de rotas, módulos e DI → `express-backend` / `nestjs-backend`.
+- Quais testes uma mudança precisa e em que nível (regressão, contrato, e2e) → `test-strategy`.
 - Casos de teste de segurança obrigatórios → `secure-coding`.

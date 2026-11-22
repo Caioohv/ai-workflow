@@ -46,6 +46,10 @@ directly, then read the reviewer skill and perform the review as a separate pass
 Report that the review ran in the same session. Do not launch nested CLI sessions
 to bypass the current harness's permissions.
 
+When the subagent tool lets you choose a model or reasoning effort, use a fast
+model with low effort for this orchestration loop, a capable model for the
+implementation or execution workers, and the strongest available for review.
+
 ## Rules
 
 - Sequential only: two agents must never touch the same files.

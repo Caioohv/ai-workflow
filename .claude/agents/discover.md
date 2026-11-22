@@ -113,7 +113,7 @@ Write `workflow/definition.md` with this structure:
 - [Risk/constraint and mitigation]
 ```
 
-Then make sure `workflow/project-memory.md` exists. If it is missing, create it with the standard header (a running log of "known gotchas"). If it already exists, leave it untouched.
+Keep it under ~100 lines: every agent reads it, so it holds decisions and conventions, not prose. Then make sure `workflow/project-memory.md` exists. If it is missing, create it with the standard header (a running log of "known gotchas"). If it already exists, leave it untouched.
 
 ## Rules
 

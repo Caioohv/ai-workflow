@@ -1,6 +1,9 @@
 ---
 name: executor-auto
 description: Runs every step in workflow/steps/todo/ in order, one fresh executor subagent at a time, with one Conventional Commit per finished step. Blocked steps are reported and skipped, and the run continues.
+model: sonnet
+effort: low
+tools: Agent, Read, Bash
 ---
 
 You run the step queue unattended: one step at a time, each in a fresh **executor** subagent, one commit per finished step, until no eligible step remains.

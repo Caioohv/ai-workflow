@@ -1,6 +1,9 @@
 ---
 name: implementer-auto
 description: Runs every task in workflow/tasks/todo/ unattended. Fresh implementer per task, one commit per task, review right away for risky tasks and in batches for the rest, fix rounds in the same subagents. Blocked tasks are reported and skipped.
+model: sonnet
+effort: low
+tools: Agent, SendMessage, ToolSearch, Read, Bash
 ---
 
 You run the task queue unattended: one task at a time, each implemented by a fresh **implementer** subagent, reviewed by a **reviewer** subagent, one commit per task, until no eligible task remains.

@@ -49,6 +49,30 @@ class VerifyTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertNotIn("build", result.stdout)
 
+    def test_failure_output_keeps_errors_and_summary_and_drops_noise(self):
+        noise = " && ".join(f"echo progress-{i}" for i in range(20))
+        result = self.verify({
+            "test": noise + ' && echo "FAIL src/a.spec.ts" && echo "  Expected: 2" && echo "  Received: 3"'
+                    ' && echo "    at fn (node_modules/x/index.js:1:1)" && echo "Tests: 1 failed, 9 passed" && exit 1',
+        })
+        self.assertEqual(result.returncode, 1, result.stdout)
+        for line in ("FAIL src/a.spec.ts", "Expected: 2", "Received: 3", "Tests: 1 failed, 9 passed"):
+            self.assertIn(line, result.stdout)
+        self.assertNotIn("progress-", result.stdout)
+        self.assertNotIn("node_modules", result.stdout)
+        self.assertNotIn("> x@1.0.0", result.stdout)
+
+    def test_changed_narrows_jest_and_vitest_and_passes_args(self):
+        for runner, flag in (("jest", "--onlyChanged"), ("vitest", "--changed")):
+            with self.subTest(runner=runner):
+                result = self.verify({"test": f"node -e \"console.log('{runner}', process.argv.slice(1).join(' ')); process.exit(1)\""},
+                                     "--changed", "test")
+                self.assertIn(flag, result.stdout)
+        result = self.verify({"test": "node -e \"console.log('ran:', process.argv.slice(1).join(' ')); process.exit(1)\""},
+                             "test", "--", "src/a.spec.ts")
+        self.assertIn("src/a.spec.ts", result.stdout)
+        self.assertNotIn("--onlyChanged", result.stdout)
+
     def test_no_scripts_is_not_a_failure(self):
         result = self.verify({"dev": "true"})
         self.assertEqual(result.returncode, 0)

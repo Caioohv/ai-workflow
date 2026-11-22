@@ -33,6 +33,10 @@ If subagent tools are unavailable, read and execute the executor skill directly
 for each step and report that execution used the same session. Do not launch
 nested CLI sessions to bypass the current harness's permissions.
 
+When the subagent tool lets you choose a model or reasoning effort, use a fast
+model with low effort for this orchestration loop, a capable model for the
+implementation or execution workers, and the strongest available for review.
+
 ## Rules
 
 - Sequential only, a fresh worker per step when delegation is available. Never parallel: two agents must not touch the same files.

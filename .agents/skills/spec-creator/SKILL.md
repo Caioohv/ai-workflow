@@ -19,6 +19,7 @@ A brief description of the work, as an argument or in the first message.
    - **Skills** with `workflow/templates/skills-guide.md`.
    - **Review** `now` when Skills includes `secure-coding`, `database-persistence` or `api-design`, or when later tasks build on this one (schema, auth, shared modules, project setup). Otherwise `batch`.
    - Skills includes `secure-coding` → run its threat check and turn each abuse case into an AC.
+   - A bug fix → one AC states the correct behavior and that a regression test reproduces the bug.
 6. The user must act (server, database, credentials, third-party services) → create `workflow/manual-tasks/NN-slug.md` from `workflow/templates/manual-task.md` and reference it in Notes.
 7. Reply with the path and one line on what the task delivers.
 

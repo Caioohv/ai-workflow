@@ -25,7 +25,8 @@ The worker loads exactly those skills before starting, so choose for the change 
 | decides where code lives across layers | `clean-architecture` |
 | changes schema, migrations, repositories or queries | `database-persistence` |
 | adds or reads env vars or config | `env-config` |
-| writes or changes tests | `testing-jest` |
+| fixes a bug, or adds behavior whose tests need deciding (levels, regression, e2e) | `test-strategy` |
+| writes or changes Jest tests in a TS backend | `testing-jest` (+ `test-strategy` when choosing what to test) |
 | Dockerfile, compose or CI | `docker-ci` |
 | user-facing PT-BR copy | `content-writer-ptbr` |
 | a hard-to-reverse technical choice | `adr-decisions` |

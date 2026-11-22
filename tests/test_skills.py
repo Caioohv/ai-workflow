@@ -80,6 +80,15 @@ class SkillTests(unittest.TestCase):
         covered = {path.name for path in CLAUDE_SKILLS.iterdir()}
         self.assertEqual(covered - named - NOT_PLANNED, set(), "skills missing from the guide")
 
+    def test_agent_models_and_effort_are_valid(self):
+        for agent in sorted(CLAUDE_AGENTS.glob("*.md")):
+            fields = frontmatter(agent)
+            with self.subTest(agent=agent.stem):
+                self.assertIn(fields.get("model", "inherit"), {"haiku", "sonnet", "opus", "inherit"})
+                if "effort" in fields:
+                    self.assertIn(fields["effort"], {"low", "medium", "high", "xhigh", "max"})
+                    self.assertNotEqual(fields.get("model"), "haiku", "haiku runs without an effort setting")
+
     def test_documented_commands_exist(self):
         docs = ["CLAUDE.md", "GEMINI.md", "AGENTS.md", "README.md", ".agents/rules/rules.md"]
         docs += [str(path.relative_to(REPO)) for path in CLAUDE_AGENTS.glob("*.md")]

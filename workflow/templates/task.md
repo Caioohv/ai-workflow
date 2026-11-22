@@ -1,57 +1,29 @@
 # [Task Title]
 
-**Slug:** `slug-here`
-**Status:** `todo` | `in-progress` | `to-review` | `done`
-**Created:** YYYY-MM-DD
 **Skills:** [`skill-a`, `skill-b` chosen with `workflow/templates/skills-guide.md`, or `—`]
+**Review:** `now` | `batch`
 
----
+## Goal
 
-## Context
-
-> Why this task exists and what it unlocks.
-
-## Problem
-
-> The problem being solved (2–3 sentences, user perspective).
-
-## Expected outcome
-
-> Desired behavior from the user's perspective — no implementation details.
+> 2–3 lines: the problem from the user's point of view, the outcome wanted and why it matters now.
 
 ## Acceptance criteria
 
-- [ ] AC-1:
+- [ ] AC-1: [observable, testable behavior; together the ACs are the definition of done]
 - [ ] AC-2:
 
----
+## Notes
 
-## Technical approach
-
-> One or two sentences on the chosen technical approach.
-
-**Affected components:**
-
-| File / Component | Change | Reason |
-|-----------------|--------|--------|
-| | new / modify / delete | |
-
-**Key decisions:**
-
-| Decision | Alternative | Reason |
-|----------|-------------|--------|
-
----
-
-## Implementation steps
-
--
--
+> Optional. Constraints, assumptions, relevant ADRs or gotchas, where to start. Not an implementation plan.
 
 ## Out of scope
 
 -
 
-## Done criteria
-
-> How to verify this is complete (specific test or observable behavior).
+<!--
+The folder is the status: todo/ → in-progress/ → to-review/ → done/. No Status field.
+Sections appended by the pipeline, never by the spec writer:
+  ## Summary   implementer: 1–3 lines on what changed, how it was verified, what to look at (replaced each round)
+  ## Review    reviewer: "### Round N" with numbered, actionable issues (appended each rejection)
+  ## Blocked   implementer or reviewer: cause, what was tried, what unblocks it (delete it to retry)
+-->

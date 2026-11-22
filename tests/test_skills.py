@@ -15,7 +15,9 @@ MAX_ALWAYS_LOADED = 4000
 HARNESS_SPECIFIC = {"executor-auto", "implementer-auto", "orchestrator", "todo-planner"}
 CLAUDE_ONLY = {"security-scan", "perf-scan"}
 SKILLS_GUIDE = REPO / "workflow/templates/skills-guide.md"
-NOT_PLANNED = {"commit-pr-conventions"}  # used by whoever commits, never chosen per step or task
+NOT_PLANNED = {"commit-pr-conventions"}
+# Generic names in prose ("`/name`", "`$skill-name`") and harness built-ins, not workflow commands.
+PLACEHOLDER_COMMANDS = {"name", "nome", "skill-name", "nome-da-skill", "skills"}  # used by whoever commits, never chosen per step or task
 
 
 def frontmatter(path):
@@ -77,6 +79,24 @@ class SkillTests(unittest.TestCase):
                 self.assertTrue((SHARED_SKILLS / name / "SKILL.md").is_file())
         covered = {path.name for path in CLAUDE_SKILLS.iterdir()}
         self.assertEqual(covered - named - NOT_PLANNED, set(), "skills missing from the guide")
+
+    def test_documented_commands_exist(self):
+        docs = ["CLAUDE.md", "GEMINI.md", "AGENTS.md", "README.md", ".agents/rules/rules.md"]
+        docs += [str(path.relative_to(REPO)) for path in CLAUDE_AGENTS.glob("*.md")]
+        technical = {path.name for path in CLAUDE_SKILLS.iterdir()}
+        docs += [
+            str(path.relative_to(REPO)) for path in SHARED_SKILLS.glob("*/SKILL.md")
+            if path.parent.name not in technical
+        ]
+        known = {path.stem for path in CLAUDE_AGENTS.glob("*.md")}
+        known |= {path.name for path in SHARED_SKILLS.iterdir()}
+        for name in docs:
+            text = (REPO / name).read_text()
+            for command in sorted(set(re.findall(r"`(?:/|\$|<p>)([a-z][a-z0-9-]*)", text))):
+                if command in PLACEHOLDER_COMMANDS:
+                    continue
+                with self.subTest(doc=name, command=command):
+                    self.assertTrue(command in known, f"unknown command {command}")
 
     def test_always_loaded_instructions_stay_small(self):
         for name in ("CLAUDE.md", "GEMINI.md", ".agents/rules/rules.md"):

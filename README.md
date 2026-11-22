@@ -6,13 +6,40 @@ Um workflow de desenvolvimento assistido por IA compatível com **Codex**, **Cla
 
 Dois pipelines complementares cobrem diferentes formas de trabalho:
 
-**Pipeline de tasks** — para desenvolvimento estruturado: specs detalhadas, implementação, revisão.
+**Pipeline de tasks** — para desenvolvimento estruturado: spec com critérios de aceite, implementação, revisão independente.
 
 ```
 todo → in-progress → to-review → done
-                          ↓ rejeitada
-                    nova task em todo
+ ↑                       │ rejeitada: "## Review" com os problemas, no mesmo arquivo
+ └───────────────────────┘ (bloqueada para você depois de 2 rodadas)
 ```
+
+A spec é curta: objetivo, critérios de aceite testáveis, linha `**Skills:**`, linha
+`**Review:**` e o que fica fora do escopo. Ela diz o que precisa ser verdade no fim,
+e o implementer decide como. A pasta é o status, sem campo para editar.
+
+O `implementer-auto` roda a fila e faz um commit por task, com o trailer
+`Task: NN-slug`, que o reviewer usa para achar a mudança. A revisão depende da linha
+`**Review:**`, que o spec-creator preenche:
+
+- `now` para tasks de risco (Skills com `secure-coding`, `database-persistence` ou
+  `api-design`) e para fundações em que as próximas tasks se apoiam (schema, auth,
+  módulos compartilhados, setup). O review acontece logo depois da implementação. Na
+  rejeição, o mesmo implementer corrige e o mesmo reviewer confere, com o contexto
+  ainda carregado.
+- `batch` para o resto. A task é commitada depois do `verify.sh` e espera em
+  `to-review/`. A cada N tasks (padrão 5) e no fim da fila, um único reviewer avalia
+  o lote, commit por commit, e também procura incoerências entre as tasks. Uma task
+  rejeitada volta para `todo/` e é corrigida antes das próximas, porque tem o menor
+  número.
+
+Mude o N com `/implementer-auto 10`, ou de vez com uma linha `**Review batch:** 10`
+no `definition.md`. Com `1`, toda task é revisada na hora.
+
+O reviewer só rejeita por critério de aceite não atendido, check quebrado, bug no
+escopo, falha de segurança, anti-padrão de performance grave, violação de ADR ou
+mudança fora do escopo. O resto vira nota, listada no relatório final. Implementer e
+reviewer respondem em linhas fixas, e o orquestrador não relê arquivos.
 
 **Pipeline de steps** — para execução ágil a partir de uma lista de tarefas simples.
 
@@ -94,8 +121,8 @@ Use `$nome` para executar a mesma etapa no Codex.
 ```text
 $discover
 $spec-creator adicionar login com email e senha
-$implementer-ci workflow/tasks/todo/01-add-login.md
-$reviewer workflow/tasks/to-review/01-add-login.md
+$implementer-auto
+$reviewer
 ```
 
 Para o pipeline de steps:
@@ -106,7 +133,7 @@ $define-steps-auto workflow/todos/01-criar-app-nuxt-todo.md
 $executor-auto
 ```
 
-`$implementer-auto` processa a fila de tasks com revisão após cada implementação.
+`$implementer-auto` processa a fila de tasks com um commit por task e revisão na hora ou em lote, como no Claude Code.
 Os orquestradores usam subagentes quando a sessão oferece essa capacidade e
 entregam a cada worker o caminho da skill e os arquivos de contexto. Quando a
 delegação está indisponível, executam as etapas na sessão atual e informam que a
@@ -136,10 +163,9 @@ e lista as alternativas. É somente leitura: orienta, mas não executa outros ag
 | `discover` | `/discover` | Entrevista você para definir o projeto → `workflow/definition.md` |
 | `spec-creator` | `/spec-creator <brief>` | Cria uma spec de task, pode fazer perguntas |
 | `spec-creator-auto` | `/spec-creator-auto <brief>` | Cria uma spec de task sem perguntar nada |
-| `implementer` | `/implementer <task>` | Implementa uma task, sem commits |
-| `implementer-ci` | `/implementer-ci <task>` | Implementa com Conventional Commits |
-| `implementer-auto` | `/implementer-auto` | Roda todas as tasks pendentes sem supervisão |
-| `reviewer` | `/reviewer <task>` | Aprova ou rejeita; cria tasks de follow-up na rejeição |
+| `implementer` | `/implementer <task>` | Implementa uma task (ou corrige a última rodada de `## Review`), verifica e move para `to-review/`; não faz commit |
+| `reviewer` | `/reviewer [task]` | Aprova ou devolve a task para `todo/` com os problemas; sem caminho, revisa todo o `to-review/` como um lote |
+| `implementer-auto` | `/implementer-auto [N]` | Roda a fila sem supervisão: implementa, revisa (na hora ou em lotes de N) e faz um commit por task |
 | `design-system` | `/design-system` | Define design system (cores, fontes, espaçamentos) → `workflow/design.md` |
 | `security-scan` | `/security-scan [escopo]` | Varre o projeto com o checklist OWASP da `secure-coding` e gera um relatório priorizado; só leitura (Claude Code) |
 | `perf-scan` | `/perf-scan [escopo]` | Varre o projeto com o modo auditoria da `performance` (polling, I/O em loop, queries sem limite, event loop, bundle) e gera um relatório priorizado; só leitura (Claude Code) |
@@ -211,6 +237,13 @@ A descrição de cada skill fica no contexto o tempo todo, inclusive em cada sub
 - `CLAUDE.md`, `GEMINI.md` e `.agents/rules/rules.md` são curtos e não repetem as tabelas deste README;
 - `.claude/skills/` e `.agents/skills/` têm conteúdo idêntico, e os agentes de `.claude/agents/` têm o mesmo corpo das skills de pipeline, salvo as que mudam de propósito por harness.
 
+No pipeline de tasks:
+
+- a spec não planeja a implementação (sem tabela de arquivos nem lista de passos), então o código é explorado uma vez, pelo implementer;
+- a rejeição não cria uma task nova: a correção acontece no mesmo arquivo e, no review imediato, nos mesmos subagentes, que já têm o contexto;
+- tasks de baixo risco são revisadas em lote, com uma única carga de contexto e um único `verify.sh` por lote;
+- sem commits de movimentação de arquivo: um commit por task, mais um por lote revisado.
+
 No pipeline de steps, onde cada step abre um subagente novo:
 
 - o status é a pasta, sem campo `Status` para editar a cada movimento;
@@ -231,14 +264,15 @@ Os testes em `tests/test_skills.py` garantem essas regras.
 # 2. Criar uma task
 /spec-creator adicionar login com email e senha
 
-# 3a. Implementar manualmente
-/implementer-ci workflow/tasks/todo/01-add-login.md
-
-# 3b. Ou deixar rodar tudo sozinho
+# 3a. Deixar rodar a fila: implementa, revisa e faz um commit por task
 /implementer-auto
 
-# 4. Revisar (se não usar o implementer-auto)
+# 3b. Ou uma task por vez, sem commit (você commita depois do review)
+/implementer workflow/tasks/todo/01-add-login.md
 /reviewer workflow/tasks/to-review/01-add-login.md
+
+# Revisar tudo o que está em to-review/ de uma vez
+/reviewer
 ```
 
 ### Pipeline de steps

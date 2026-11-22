@@ -44,7 +44,7 @@ Ask about or confirm each layer:
 - Naming conventions (files, variables, components)
 - Commit style (conventional commits, etc.)
 - Testing approach (unit, integration, e2e — what's mandatory?)
-- Code review / PR process
+- Code review / PR process, and how many AI-implemented tasks may wait before the reviewer runs (default 5; `1` reviews each task; risky tasks are always reviewed right away)
 
 **Stage 5 — Synthesize and confirm**
 Write a concise summary of everything you understood and ask: *"Is this accurate? Anything wrong or missing?"* Do not create the file until the user confirms.
@@ -105,6 +105,8 @@ Write `workflow/definition.md` with this structure:
 ## Conventions
 
 [Naming, code style, commit style, testing requirements, etc.]
+
+**Review batch:** [N, default 5]
 
 ## Risks and constraints
 

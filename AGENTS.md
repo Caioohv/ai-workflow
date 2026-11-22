@@ -28,10 +28,10 @@ Invoke a skill with `$skill-name` followed by its input, or ask for it by name.
 | Define the project | `$discover` |
 | Define design tokens | `$design-system` |
 | Create a task spec | `$spec-creator <brief>` or `$spec-creator-auto <brief>` |
-| Implement one task without commits | `$implementer workflow/tasks/todo/NN-slug.md` |
-| Implement one task with commits | `$implementer-ci workflow/tasks/todo/NN-slug.md` |
-| Review an implementation | `$reviewer workflow/tasks/to-review/NN-slug.md` |
-| Process all pending tasks | `$implementer-auto` |
+| Process all pending tasks: implement, review, commit | `$implementer-auto [N]` (review batch size, default 5) |
+| Implement one task without committing | `$implementer workflow/tasks/todo/NN-slug.md` |
+| Review tasks | `$reviewer workflow/tasks/to-review/NN-slug.md`, or `$reviewer` for all of `to-review/` as one batch |
+| Audit security or performance (read-only report) | audit mode of `secure-coding` or `performance` |
 | Plan a todo list | `$todo-planner <description>` |
 | Expand a todo list | `$define-steps <todo-path>` or `$define-steps-auto <todo-path>` |
 | Execute one step | `$executor workflow/steps/todo/NN-slug.md` |
@@ -39,8 +39,10 @@ Invoke a skill with `$skill-name` followed by its input, or ask for it by name.
 
 ## Shared state
 
-- Tasks: `workflow/tasks/todo/` → `in-progress/` → `to-review/` → `done/`.
-  Rejection creates a follow-up task in `todo/`; review itself does not fix code.
+- Tasks: `workflow/tasks/todo/` → `in-progress/` → `to-review/` → `done/`; the folder
+  is the status. Rejection appends a `## Review` round to the same file and sends it
+  back to `todo/`; the next run fixes only those issues, and review never fixes code.
+  `Review: now` tasks are reviewed at once, `batch` tasks every N (default 5).
 - Steps: `workflow/steps/todo/` → `in-progress/` → `done/`, with a summary appended;
   a blocked step goes back to `todo/` with a `## Blocked` note and is retried next run.
 - Todo lists: `workflow/todos/NN-slug-todo.md`, a flat numbered list consumed by
@@ -59,7 +61,8 @@ Invoke a skill with `$skill-name` followed by its input, or ask for it by name.
 
 When an auto skill is invoked, process items sequentially. If subagent tools are
 available, create a fresh worker for each implementation/execution and a separate
-worker for review. Give each worker the exact skill file to read, the item path,
+worker for review; continue those same workers for a task's fix rounds when the
+tool allows it. Give each worker the exact skill file to read, the item path,
 and the shared context files; a skill name is not a registered Codex agent type.
 Wait for completion and verify the expected file transition before proceeding.
 

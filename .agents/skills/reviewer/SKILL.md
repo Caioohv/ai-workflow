@@ -24,7 +24,9 @@ A task file path in `workflow/tasks/to-review/` — provided as an argument. If 
    - Check that the code follows conventions from `definition.md`.
    - Look for bugs, missing edge cases, or unhandled errors that were in scope.
    - Verify no out-of-scope changes were introduced.
-   - Check the diff against the checklists of the skills on the task's **Skills** line (load them). A confirmed in-scope security flaw is a rejection reason.
+   - Check the diff against the checklists of the skills on the task's **Skills** line (load them).
+   - Whatever the **Skills** line says, pass two lenses over the diff. If it reaches a security surface (input, auth, data access, uploads, redirects, outbound URLs, secrets), load `secure-coding` and check its ✘ list. If it adds polling, timers, realtime, retries, list queries, outbound calls or I/O over a collection, load `performance` and check its ✘ list. Skip a lens the diff doesn't touch.
+   - A confirmed in-scope security flaw, or a `High` performance anti-pattern (poll storm, N+1 on a list, unbounded query, event-loop block), is a rejection reason.
 6. If the review surfaces a non-obvious lesson worth remembering (a recurring mistake, a subtle constraint), append a dated entry to `workflow/project-memory.md`.
 7. Decide: **approve** or **reject**.
 
@@ -60,6 +62,8 @@ A task file path in `workflow/tasks/to-review/` — provided as an argument. If 
 | **Correctness** | All ACs met? Does it behave as the expected outcome describes? |
 | **Conventions** | Naming, structure, and style match `definition.md`? |
 | **Completeness** | Obvious in-scope gaps (error handling, edge cases) missing? |
+| **Security** | No ✘ from `secure-coding` on the touched surface; authZ from the verified principal |
+| **Performance** | No ✘ from `performance` on the touched paths; no polling where push or on-demand fetch fits |
 | **Cleanliness** | No debug code, commented-out blocks, or unrelated changes? |
 
 ## Rules

@@ -141,6 +141,8 @@ e lista as alternativas. É somente leitura: orienta, mas não executa outros ag
 | `implementer-auto` | `/implementer-auto` | Roda todas as tasks pendentes sem supervisão |
 | `reviewer` | `/reviewer <task>` | Aprova ou rejeita; cria tasks de follow-up na rejeição |
 | `design-system` | `/design-system` | Define design system (cores, fontes, espaçamentos) → `workflow/design.md` |
+| `security-scan` | `/security-scan [escopo]` | Varre o projeto com o checklist OWASP da `secure-coding` e gera um relatório priorizado; só leitura (Claude Code) |
+| `perf-scan` | `/perf-scan [escopo]` | Varre o projeto com o modo auditoria da `performance` (polling, I/O em loop, queries sem limite, event loop, bundle) e gera um relatório priorizado; só leitura (Claude Code) |
 
 ### Pipeline de steps (execução de lista de tarefas)
 
@@ -190,8 +192,8 @@ Skills entram em ação automaticamente quando você mexe no código relacionado
 | Skill | Quando aplica |
 |-------|---------------|
 | `testing-jest` | Ao escrever testes com Jest — o que testar e o que mockar por camada (domínio, use case, repo, controller) |
-| `secure-coding` | Ao escrever, endurecer ou auditar código sensível (auth, crypto, queries, uploads, segredos) — seguro por padrão com checklist OWASP/CWE; no modo auditoria só gera relatório |
-| `performance` | Ao otimizar — Web Vitals, bundle, custo de renderização, event loop, cache; sempre medindo antes e depois |
+| `secure-coding` | Ao escrever, endurecer ou auditar código sensível (auth, crypto, queries, uploads, redirects, segredos) — threat check antes da feature, seguro por padrão com checklist OWASP/CWE; no modo auditoria só gera relatório |
+| `performance` | Ao escrever código com polling, realtime, retries, listas ou I/O em coleções, e ao otimizar ou auditar — push antes de polling, tudo limitado (timeout, paginação, concorrência), Web Vitals, bundle, event loop; mede antes e depois; no modo auditoria só gera relatório |
 | `docker-ci` | Ao escrever Dockerfile, docker-compose de dependências de dev e pipelines de CI (GitHub Actions) |
 | `adr-decisions` | Ao tomar uma decisão técnica significativa — registra um ADR em `workflow/decisions/` e respeita os já aceitos |
 | `commit-pr-conventions` | Ao escrever mensagem de commit ou título/descrição de PR — Conventional Commits + template de PR |

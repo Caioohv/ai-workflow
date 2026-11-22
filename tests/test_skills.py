@@ -13,7 +13,7 @@ MAX_DESCRIPTION = 350
 MAX_ALWAYS_LOADED = 4000
 # Pipeline agents whose shared skill differs on purpose (invocation prefix, delegation).
 HARNESS_SPECIFIC = {"executor-auto", "implementer-auto", "orchestrator", "todo-planner"}
-CLAUDE_ONLY = {"security-scan"}
+CLAUDE_ONLY = {"security-scan", "perf-scan"}
 SKILLS_GUIDE = REPO / "workflow/templates/skills-guide.md"
 NOT_PLANNED = {"commit-pr-conventions"}  # used by whoever commits, never chosen per step or task
 

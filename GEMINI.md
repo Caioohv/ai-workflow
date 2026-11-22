@@ -22,7 +22,7 @@ verify.sh          runs the project's lint, typecheck, test and build with compa
 
 - **Tasks:** `/spec-creator[-auto] <brief>` → `todo/` → `/implementer[-ci] <task>` → `in-progress/` → `to-review/` → `/reviewer <task>` → `done/`. Rejection moves the original to `done/` and creates a follow-up in `todo/`. `/implementer-auto` runs the whole queue with review after each task.
 - **Steps:** `/todo-planner <description>` → `todos/NN-slug-todo.md` → `/define-steps[-auto] <todo>` → `steps/todo/` → `/executor <step>` → `in-progress/` → `done/` (summary appended), or back to `todo/` with a `## Blocked` note so the next run retries it. `/executor-auto` runs all steps with Conventional Commits.
-- **Other commands:** `/discover` (definition.md), `/design-system` (design.md). For a read-only security review, use the `secure-coding` skill's audit mode.
+- **Other commands:** `/discover` (definition.md), `/design-system` (design.md). For a read-only security or performance review, use the audit mode of the `secure-coding` or `performance` skill.
 
 ## Conventions
 

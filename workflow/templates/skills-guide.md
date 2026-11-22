@@ -20,7 +20,7 @@ The worker loads exactly those skills before starting, so choose for the change 
 | touches Nuxt data fetching, SSR, routeRules or server routes | `nuxt-4-dev` |
 | decides where front-end state lives | `state-management` |
 | adds or changes an endpoint, handler or middleware | `nestjs-backend` or `express-backend`; `api-design` for a new or changed contract; `api-responses` for response and error bodies |
-| handles user input, auth, sessions, tokens, passwords, data access, uploads, outbound URLs, CORS or secrets | `secure-coding`, on top of the above |
+| handles user input, auth, sessions, tokens, passwords, data access, uploads, redirects, outbound URLs, CORS or secrets | `secure-coding`, on top of the above |
 | models business rules (entities, aggregates, invariants) | `ddd-tactical` |
 | decides where code lives across layers | `clean-architecture` |
 | changes schema, migrations, repositories or queries | `database-persistence` |
@@ -29,4 +29,4 @@ The worker loads exactly those skills before starting, so choose for the change 
 | Dockerfile, compose or CI | `docker-ci` |
 | user-facing PT-BR copy | `content-writer-ptbr` |
 | a hard-to-reverse technical choice | `adr-decisions` |
-| makes something faster or lighter | `performance` |
+| makes something faster or lighter, or adds polling, realtime updates, retries, background jobs, list endpoints or I/O over collections | `performance` |

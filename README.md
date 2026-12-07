@@ -49,16 +49,22 @@ descrição → todo.md → steps/todo → steps/in-progress → steps/done (com
                           volta para steps/todo com nota "Blocked"
 ```
 
-Cada step tem uma linha `**Skills:**` com as skills que o executor deve carregar e uma
-seção `## Check` com a verificação objetiva. O `define-steps` escolhe as skills uma vez
-por lista, com `workflow/templates/skills-guide.md`: no máximo 3 por step, nenhuma em
-trabalho mecânico, `secure-coding` sempre que o step lida com entrada do usuário, auth,
-acesso a dados ou segredos, e `design-tools` em tudo que cria ou muda UI visível. Specs de task têm a mesma linha, usada pelo
-implementer e pelo reviewer. O executor roda
-`workflow/verify.sh` (lint, typecheck, test e build que existirem, uma linha por
-check e, nas falhas, só os erros, os testes que falharam e o resumo) e devolve um relatório de 6 linhas, que o
-`executor-auto` transforma no commit. Um step que depende de você volta para
-`steps/todo/` com o motivo e é retomado na próxima execução do `executor-auto`.
+Cada step tem uma linha `**Skills:**` com as skills que o executor deve carregar, uma
+linha `**Depends:**` com os steps sem os quais ele não roda e uma seção `## Check` com a
+verificação objetiva. O `define-steps` escolhe as skills uma vez por lista, com
+`workflow/templates/skills-guide.md`: no máximo 3 por step, nenhuma em trabalho
+mecânico, `secure-coding` sempre que o step lida com entrada do usuário, auth, acesso a
+dados ou segredos, e `design-tools` em tudo que cria ou muda UI visível. Specs de task
+têm as mesmas linhas `**Skills:**` e `**Depends:**`, usadas pelo implementer e pelo reviewer.
+
+O `executor-auto` pega o próximo step com `workflow/queue.sh steps`, que já separa os
+bloqueados e os que esperam outro step: nenhum subagente é aberto só para descobrir que
+não pode rodar. Um mesmo executor atende até 4 steps seguidos, sem recarregar o contexto
+do projeto. Cada step é verificado com `workflow/verify.sh --changed` (só os testes
+afetados) e a suíte completa roda uma vez no fim da execução; o que falhar ali aparece em
+"Needs you". O executor devolve um relatório de 6 linhas, que o `executor-auto`
+transforma no commit. Um step que depende de você volta para `steps/todo/` com o motivo
+e é retomado na próxima execução do `executor-auto`.
 
 **Tarefas manuais (`workflow/manual-tasks/`)** — sempre que houver alguma ação que precise ser realizada pelo usuário (ex.: acessar servidor, configurar banco de dados, obter/configurar credenciais e chaves externas), os agentes criam um arquivo `.md` em `workflow/manual-tasks/` a partir de `workflow/templates/manual-task.md`. O arquivo diz onde fazer cada coisa (VPS via SSH, terminal local, painel do provedor), traz comandos prontos para copiar e colar com os valores reais do projeto, lista os valores que só você tem (senhas, IPs) e termina com um comando para conferir e o que ele desbloqueia. Ao terminar, mude o Status para `done` e rode de novo o `executor-auto`. O `orchestrator` lista as manual tasks pendentes antes de qualquer outra recomendação.
 
@@ -94,8 +100,9 @@ Para atualizar um projeto existente:
 
 O setup instala os três harnesses. A atualização também adiciona suporte ao Codex
 em projetos que já usam Claude Code ou Antigravity. O estado em `workflow/` é
-preservado; só os templates e o `workflow/verify.sh` são atualizados, junto com
-agentes, skills e regras do framework.
+preservado; só os templates e os scripts `workflow/verify.sh`, `workflow/context.sh` e
+`workflow/queue.sh` são atualizados, junto com agentes, skills e regras do framework. O
+`workflow/codebase-map.md` é criado se ainda não existir.
 
 Em `AGENTS.md`, `CLAUDE.md` e `GEMINI.md`, o instalador atualiza apenas o bloco entre
 `<!-- ai-workflow:begin -->` e `<!-- ai-workflow:end -->`, no fim do arquivo, e mantém
@@ -213,12 +220,53 @@ test e build que existirem, imprime uma linha por check e, nas falhas, só as li
 que importam: erros, testes que falharam, `arquivo:linha` e o resumo. Progresso,
 cabeçalhos do npm e stack traces de `node_modules` ficam de fora.
 
+O log completo de cada check fica em `workflow/.verify/<check>.log`, e a falha mostra o
+caminho. Quando as linhas impressas não bastam, o agente faz `grep` no log em vez de
+rodar o check de novo.
+
+Um check que já passou com o mesmo código não roda de novo: imprime
+`ok   test (cached)`. A chave é o conteúdo da árvore de trabalho (arquivos versionados e
+não versionados, sem `workflow/` e `node_modules/`), então commitar, mover a task de pasta
+ou escrever o resumo não invalida o cache. Na prática, o reviewer quase nunca roda de
+novo o que o implementer acabou de verificar, e no fim do `executor-auto` só a suíte de
+testes roda de novo (lint, typecheck e build já passaram no último step). Execuções
+estreitadas (`--changed`, `-- <arquivo>`) nunca usam o cache, e falhas sempre rodam de
+novo. Precisa de git; arquivos ignorados pelo git (como `.env`) não entram na chave, e
+para esses casos existe o `--force`. A pasta `workflow/.verify/` se ignora sozinha no git.
+
 ```bash
 workflow/verify.sh                       # tudo, uma vez antes de avançar o status
 workflow/verify.sh --changed test        # só os testes afetados pelas mudanças não commitadas (Jest, Vitest)
 workflow/verify.sh test -- src/a.spec.ts # um arquivo de teste enquanto itera
+workflow/verify.sh --force               # roda tudo mesmo com cache (e atualiza o cache)
 VERIFY_LINES=60 workflow/verify.sh lint  # mais linhas por falha (padrão 30)
+VERIFY_CACHE=0 workflow/verify.sh        # desliga o cache
 ```
+
+### Partida dos workers (`context.sh`, `codebase-map.md`, `queue.sh`)
+
+Cada subagente novo começa sem contexto. Para não gastar uma dúzia de chamadas se
+orientando antes da primeira edição:
+
+- `workflow/context.sh <task ou step> [--with skill]` imprime numa única chamada o
+  arquivo, as seções de stack, arquitetura, convenções e riscos do `definition.md`, as
+  entradas do `project-memory.md`, o mapa do código, um índice dos ADRs (arquivo, status
+  e decisão; o agente abre só os que se aplicam), o corpo das skills da linha `**Skills:**`
+  e os últimos commits. O implementer e o reviewer pedem `--with test-strategy`, que eles
+  sempre usam. Funciona igual no Claude Code, no Codex e no Antigravity.
+- `workflow/codebase-map.md` diz onde mora cada coisa e qual arquivo copiar para cada tipo
+  de mudança (endpoint novo, teste de integração, migration), em até ~40 linhas. O
+  `discover` preenche a partir do código existente, e os workers atualizam quando criam
+  ou movem estrutura.
+- `workflow/queue.sh tasks|steps` lista a fila: `ready`, `blocked` (manual task pendente
+  ou `## Blocked` que precisa de você), `waits` (uma dependência da linha `**Depends:**`
+  ainda não terminou) e `interrupted`. Os `-auto` e o `orchestrator` usam essa lista, e um
+  item bloqueado nunca abre subagente. Um `## Blocked` sai sozinho da fila de espera quando
+  a manual task que ele cita está com Status `done`.
+- Os `-auto` rodam o `verify.sh` uma vez antes do primeiro item e passam aos workers as
+  falhas que já existiam, para que ninguém perca tempo investigando o que não quebrou.
+- Um worker que falha 3 vezes no mesmo check sem progresso para e devolve o item como
+  bloqueado, com o que tentou.
 
 ## Skills
 
@@ -241,6 +289,9 @@ Skills entram em ação automaticamente quando você mexe no código relacionado
 | `api-design` | Ao desenhar o contrato de uma API HTTP — URLs, métodos, status codes, paginação/filtros, versionamento, idempotência, OpenAPI |
 | `database-persistence` | Ao mexer na persistência — schema, índices, migrations (expand → contract), repositories com ORM, transações, N+1 |
 | `env-config` | Ao adicionar ou ler variáveis de ambiente — módulo de config tipado e validado no boot, `.env.example`, públicas vs server-only |
+| `auth` | Ao construir autenticação e autorização: sessão ou JWT, fluxos de senha, verificação e reset, OAuth/OIDC, rotação de refresh token, logout, papéis e checagem de dono num módulo de políticas; prefere uma biblioteca mantida (a `secure-coding` continua sendo a lente) |
+| `background-jobs` | Ao criar filas, workers e jobs agendados: BullMQ por padrão, handlers idempotentes, tentativas e dead letters, enfileirar depois do commit (outbox), concorrência e desligamento gracioso |
+| `observability` | Ao decidir o que o serviço emite em produção: logs estruturados e níveis, correlation id, liveness e readiness, métricas RED, tracing com OpenTelemetry, rastreamento de erros sem PII, alertas por sintoma |
 
 ### Frontend
 
@@ -265,6 +316,7 @@ Skills entram em ação automaticamente quando você mexe no código relacionado
 | `adr-decisions` | Ao tomar uma decisão técnica significativa — registra um ADR em `workflow/decisions/` e respeita os já aceitos |
 | `commit-pr-conventions` | Ao escrever mensagem de commit ou título/descrição de PR — Conventional Commits + template de PR |
 | `content-writer-ptbr` | Ao redigir conteúdo textual em PT-BR (títulos, copy, microcopy) — regras duras de estilo |
+| `skill-authoring` | Ao criar ou mudar uma skill: quando vale uma skill, descrição curta com gatilhos, corpo de regras e checklist, "Out of scope" apontando as vizinhas, mesmo arquivo em `.claude/skills/` e `.agents/skills/` |
 
 > Defina o design system com `/design-system` antes de construir o front — o skill
 > `frontend-components` lê `workflow/design.md` como fonte única de verdade.
@@ -277,7 +329,8 @@ A descrição de cada skill fica no contexto o tempo todo, inclusive em cada sub
 - o corpo traz regras, escolhas padrão do projeto e checklist, não teoria que o modelo já conhece;
 - `CLAUDE.md`, `GEMINI.md` e `.agents/rules/rules.md` são curtos e não repetem as tabelas deste README;
 - cada agente do Claude Code tem modelo, esforço e ferramentas próprios (tabela em [Agentes](#modelo-esforço-e-ferramentas-de-cada-agente-claude-code)): orquestrar e planejar não paga o preço de implementar ou revisar;
-- os workers leem só o que a mudança pede (`grep -n` e depois trechos) e verificam com `workflow/verify.sh`, estreitado com `--changed` ou um arquivo enquanto iteram e completo uma vez no fim;
+- os workers começam com uma chamada a `workflow/context.sh`, partem do `codebase-map.md` em vez de explorar o projeto, leem só o que a mudança pede (`grep -n` e depois trechos) e verificam com `workflow/verify.sh`, estreitado com `--changed` ou um arquivo enquanto iteram e completo uma vez no fim;
+- o `verify.sh` não repete check que já passou com o mesmo código e guarda o log completo em arquivo, então ninguém roda um check de novo só para ver mais linhas;
 - o `definition.md` fica abaixo de ~100 linhas, porque todo agente o lê;
 - `.claude/skills/` e `.agents/skills/` têm conteúdo idêntico, e os agentes de `.claude/agents/` têm o mesmo corpo das skills de pipeline, salvo as que mudam de propósito por harness.
 
@@ -285,13 +338,14 @@ No pipeline de tasks:
 
 - a spec não planeja a implementação (sem tabela de arquivos nem lista de passos), então o código é explorado uma vez, pelo implementer;
 - a rejeição não cria uma task nova: a correção acontece no mesmo arquivo e, no review imediato, nos mesmos subagentes, que já têm o contexto;
-- tasks de baixo risco são revisadas em lote, com uma única carga de contexto e um único `verify.sh` por lote;
+- tasks de baixo risco são revisadas em lote, com uma única carga de contexto e um único `verify.sh` por lote, que costuma sair do cache;
 - sem commits de movimentação de arquivo: um commit por task, mais um por lote revisado.
 
-No pipeline de steps, onde cada step abre um subagente novo:
+No pipeline de steps:
 
 - o status é a pasta, sem campo `Status` para editar a cada movimento;
-- `workflow/verify.sh` roda todos os checks em uma chamada e, nas falhas, mostra só erros, testes que falharam e o resumo;
+- o `queue.sh` descarta os steps bloqueados ou à espera antes de abrir subagente, e um mesmo executor atende até 4 steps seguidos;
+- cada step roda só os testes afetados (`--changed`), e a suíte completa roda uma vez no fim da execução;
 - o executor responde em 6 linhas fixas, e o `executor-auto` faz o commit sem reler o step;
 - o `project-memory.md` tem uma linha por entrada, com limite de ~60 entradas, porque todo agente o lê.
 

@@ -25,6 +25,7 @@ A path to a todo.md file (e.g., `@examples/todo.md` or `examples/todo.md`) — p
 # [Short title]
 
 **Skills:** [`skill-a`, `skill-b` chosen with `workflow/templates/skills-guide.md`, or `—`]
+**Depends:** [NN of the steps whose output this one needs, or `—`]
 
 ## What to do
 
@@ -44,6 +45,7 @@ A path to a todo.md file (e.g., `@examples/todo.md` or `examples/todo.md`) — p
 - One step = one line from the todo.md. Never merge lines or split a single line across multiple steps unless it is unambiguously two distinct actions.
 - Keep "What to do" brief: 2–4 sentences max. This is a step, not a full task spec.
 - **Skills** follows the guide: only skills available in the session, at most 3, `—` for mechanical steps, `secure-coding` whenever the step handles input, auth, data access or secrets.
+- **Depends** lists only real dependencies: steps this one can't run without (the project must exist before it is configured). `executor-auto` skips a step while one of them is blocked or unfinished.
 - "Check" is one concrete, cheap verification the executor can run. No Status field: the folder is the status.
 - A line that needs something only the user can do (server access, credentials, a third-party account) says so in "What to do", so the executor prepares a manual task for it.
 - Do not invent technical decisions not grounded in `definition.md` or the todo line itself.

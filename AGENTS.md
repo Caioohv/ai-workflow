@@ -16,7 +16,12 @@ configuration for the other harnesses, not Codex agent registrations or rules.
   new significant technical decisions there with `adr-decisions`.
 - Load the skills named on the step's or task's **Skills** line (chosen with
   `workflow/templates/skills-guide.md`); otherwise load only the relevant ones.
-- Record non-obvious solutions and gotchas in `workflow/project-memory.md`.
+- Workers start with `workflow/context.sh <task or step>`: one call prints the file,
+  the stack and conventions, project memory, the codebase map, an ADR index and the
+  skills on its **Skills** line.
+- Record non-obvious solutions and gotchas in `workflow/project-memory.md`, and where
+  code lives in `workflow/codebase-map.md` when structure changes.
+- `workflow/queue.sh tasks|steps` lists which items are ready, blocked or waiting.
 
 ## Workflow entry points
 
@@ -52,9 +57,11 @@ Invoke a skill with `$skill-name` followed by its input, or ask for it by name.
   `workflow/manual-tasks/NN-slug.md` from `workflow/templates/manual-task.md`: copy-paste
   commands grouped by where to run them, real project values, a check, what it unblocks.
 - Advance statuses only after completing the corresponding work and verification
-  (`workflow/verify.sh` runs the existing lint, typecheck, test and build compactly;
-  use it instead of raw `npm run` scripts, narrowed with `--changed test` or
-  `test -- <file>` while iterating, and in full once before advancing).
+  (`workflow/verify.sh` runs the existing lint, typecheck, test and build compactly,
+  keeps full logs in `workflow/.verify/` to grep and skips checks that already passed
+  on the same code; use it instead of raw `npm run` scripts, narrowed with
+  `--changed test` or `test -- <file>` while iterating, and in full once before advancing;
+  steps under executor-auto use `--changed` and the run ends with the full suite).
 - Spend tokens on the change: `grep -n` before reading, line ranges of large files,
   and the skills' fixed report formats.
   Report blockers and keep incomplete work out of `done/`.

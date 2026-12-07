@@ -43,12 +43,14 @@ class SetupTests(unittest.TestCase):
             "workflow/steps/done", "workflow/todos", "workflow/decisions",
             "workflow/templates/adr.md", ".claude/skills/state-management/SKILL.md",
             ".agents/skills/state-management/SKILL.md", ".git",
-            "workflow/verify.sh", "workflow/.ai-workflow-manifest",
+            "workflow/verify.sh", "workflow/context.sh", "workflow/queue.sh",
+            "workflow/codebase-map.md", "workflow/.ai-workflow-manifest",
         ):
             self.assertTrue((self.target / name).exists(), name)
         for name in ("AGENTS.md", "CLAUDE.md", "GEMINI.md"):
             self.assertEqual((self.target / name).read_text(), (REPO / name).read_text(), name)
-        self.assertTrue(os.access(self.target / "workflow/verify.sh", os.X_OK))
+        for script in ("verify.sh", "context.sh", "queue.sh"):
+            self.assertTrue(os.access(self.target / "workflow" / script, os.X_OK), script)
 
     def test_fresh_install_appends_block_to_existing_instructions(self):
         self.target.mkdir()
@@ -148,6 +150,7 @@ class SetupTests(unittest.TestCase):
             "workflow/tasks/todo/01-task.md": "Pending task\n",
             "workflow/steps/in-progress/01-step.md": "In-progress step\n",
             "workflow/design.md": "Custom tokens\n",
+            "workflow/codebase-map.md": "- `src/` → code\n",
         }
         for name, content in preserved.items():
             (self.target / name).write_text(content)

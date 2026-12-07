@@ -12,14 +12,15 @@ Optional batch size `N`: how many `batch` tasks wait in `to-review/` before a re
 ## Before the first task
 
 - `git status --porcelain`: paths already dirty belong to the user. Never stage them; list them in the final report.
+- Run `workflow/verify.sh` once: the **baseline**. Keep each failing check with one line of cause, or "none". Implementers don't chase these.
 - Keep for this run: `skipped` (task paths not to retry), `blocked` (slug + cause + leftover changed paths), `pending` (batch tasks committed and waiting for review), `notes` (non-blocking reviewer notes).
 - Tasks already in `to-review/` → review them first in one reviewer run and report the verdicts. They come from a manual run: treat their code and task-file paths as the user's and never commit them. Tasks in `in-progress/` → interrupted: list them in the report, don't touch them.
 
 ## Loop
 
-1. Take the lowest-numbered `workflow/tasks/todo/*.md` not in `skipped`. None left → review `pending` if any (step 6), then print the final report.
+1. Run `workflow/queue.sh tasks` and take the first `ready` line whose path is not in `skipped` (fix rounds have the lowest numbers, so they come first). None → review `pending` if any (step 6), run `workflow/queue.sh tasks` once more for the `blocked` and `waits` lines that go under "Needs you", then print the final report. Those lines need no worker: the queue already checked their manual tasks and dependencies.
 2. Start a fresh implementer worker with only this prompt, and keep a handle to it:
-   > Read and follow `.agents/skills/implementer/SKILL.md` to implement `workflow/tasks/todo/<file>`.
+   > Read and follow `.agents/skills/implementer/SKILL.md` to implement `workflow/tasks/todo/<file>`. Failing before the run: <baseline>.
 3. Use its 6-line report; don't re-read the task. Check the transition: `done` → the file is in `to-review/`; `blocked` → back in `todo/`. Anything else counts as blocked ("unexpected state").
 4. **blocked** → add it to `skipped` and `blocked` with its leftover changed paths (never commit them) and continue.
 5. **done** → read only the task's `**Review:**` line. It reviews **now** if that line says `now`, the task has a `## Review` section (fix round) or `N` is 1. Otherwise **batch**.
@@ -70,6 +71,7 @@ implementation or execution workers, and the strongest available for review.
 ### Needs you
 - `workflow/manual-tasks/05-create-db-user.md`: <what, where> (unblocks 06-connect-db)
 - 07-slug blocked: <cause>; uncommitted changes: <paths or none>
+- 08-slug waits for 07
 - Reviewer notes worth a task: <note> (03-add-login)
 - Your changes left untouched: <paths or none>
 ```

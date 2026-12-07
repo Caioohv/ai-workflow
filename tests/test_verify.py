@@ -78,6 +78,42 @@ class VerifyTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         self.assertIn("no checks yet", result.stdout)
 
+    def test_failure_points_to_the_full_log(self):
+        result = self.verify({"build": "echo detail-only-in-log && echo boom && exit 1"}, "build")
+        self.assertIn("full log: workflow/.verify/build.log", result.stdout)
+        log = (self.project / "workflow/.verify/build.log").read_text()
+        self.assertIn("detail-only-in-log", log)
+        self.assertEqual((self.project / "workflow/.verify/.gitignore").read_text(), "*\n")
+
+    def git(self, *args):
+        subprocess.run(["git", *args], cwd=self.project, check=True, capture_output=True)
+
+    def test_passing_checks_are_cached_by_content(self):
+        self.git("init", "-q")
+        self.git("config", "user.email", "t@example.com")
+        self.git("config", "user.name", "t")
+        runs = self.project / "runs.txt"
+        self.git("config", "core.excludesFile", "/dev/null")
+        (self.project / ".gitignore").write_text("runs.txt\n")
+        count = "node -e \"require('fs').appendFileSync('runs.txt', 'x')\""
+        scripts = {"test": count, "build": "exit 1"}
+        first = self.verify(scripts)
+        self.assertIn("ok   test (", first.stdout)
+        second = self.verify(scripts)
+        self.assertIn("ok   test (cached)", second.stdout)
+        self.assertIn("FAIL build", second.stdout, "failures always run again")
+        # Commits and workflow/ changes keep the cache; code changes and narrowed runs don't.
+        (self.project / "workflow/steps").mkdir()
+        (self.project / "workflow/steps/01-x.md").write_text("summary")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "x")
+        self.assertIn("(cached)", self.verify(scripts, "test").stdout)
+        self.assertNotIn("(cached)", self.verify(scripts, "test", "--", "a.spec.ts").stdout)
+        self.assertNotIn("(cached)", self.verify(scripts, "--force", "test").stdout)
+        (self.project / "src.js").write_text("changed")
+        self.assertNotIn("(cached)", self.verify(scripts, "test").stdout)
+        self.assertEqual(runs.read_text(), "xxxx")
+
 
 if __name__ == "__main__":
     unittest.main()

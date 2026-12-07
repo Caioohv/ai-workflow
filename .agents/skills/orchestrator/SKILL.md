@@ -16,7 +16,7 @@ Optional. A question or goal (e.g. `how do I start?`, `I want to add login`, `wh
    - `workflow/design.md` — exists or not.
    - `workflow/todos/` — todo lists, and whether each was already expanded into steps.
    - `workflow/tasks/{todo,in-progress,to-review,done}/` and `workflow/steps/{todo,in-progress,done}/` — count and filenames.
-   - In `tasks/todo/` and `steps/todo/`, grep `^## Blocked` (waiting on the user) and `^## Review` (task sent back by the reviewer, fixed on the next run).
+   - `workflow/queue.sh tasks` and `workflow/queue.sh steps`: one line per item, `ready` (`fix round` = task sent back by the reviewer), `blocked` with the cause (waiting on the user), `waits` for an unfinished dependency, `interrupted` for one left in `in-progress/`.
    - `workflow/manual-tasks/` — which are still `pending` (grep the Status line).
    - Ignore `.gitkeep`. If `workflow/` does not exist, the workflow is not installed: say so and point to `./setup.sh <target>`.
 2. Pick the recommendation with the "Decision order" below. If the user gave a goal, pick the pipeline with "Choosing a pipeline" and answer for that goal.

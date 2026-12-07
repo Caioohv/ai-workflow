@@ -113,7 +113,7 @@ Write `workflow/definition.md` with this structure:
 - [Risk/constraint and mitigation]
 ```
 
-Keep it under ~100 lines: every agent reads it, so it holds decisions and conventions, not prose. Then make sure `workflow/project-memory.md` exists. If it is missing, create it with the standard header (a running log of "known gotchas"). If it already exists, leave it untouched.
+Keep it under ~100 lines: every agent reads it, so it holds decisions and conventions, not prose. If the project already has code, also fill `workflow/codebase-map.md` from what Stage 0 found (format in its header, under ~40 lines): it spares every worker the same search. Then make sure `workflow/project-memory.md` exists. If it is missing, create it with the standard header (a running log of "known gotchas"). If it already exists, leave it untouched.
 
 ## Rules
 

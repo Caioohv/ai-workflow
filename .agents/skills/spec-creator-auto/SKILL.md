@@ -17,6 +17,7 @@ A brief description of the work, as an argument or in the first message.
 4. Resolve every ambiguity with the simplest, most conservative reading consistent with `definition.md`. Write each significant assumption in Notes.
 5. Write `workflow/tasks/todo/NN-slug.md` from `workflow/templates/task.md` (next number, zero-padded; slug lowercase and hyphenated):
    - **Skills** with `workflow/templates/skills-guide.md`.
+   - **Depends** with the numbers of unfinished tasks this one can't be built without, or `—`. `implementer-auto` skips it while one of them is blocked or unfinished.
    - **Review** `now` when Skills includes `secure-coding`, `database-persistence` or `api-design`, or when later tasks build on this one (schema, auth, shared modules, project setup). Otherwise `batch`.
    - Skills includes `secure-coding` → run its threat check and turn each abuse case into an AC.
    - A bug fix → one AC states the correct behavior and that a regression test reproduces the bug.

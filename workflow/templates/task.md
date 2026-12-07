@@ -2,6 +2,7 @@
 
 **Skills:** [`skill-a`, `skill-b` chosen with `workflow/templates/skills-guide.md`, or `—`]
 **Review:** `now` | `batch`
+**Depends:** [NN of the tasks this one can't be built without, or `—`]
 
 ## Goal
 

@@ -7,6 +7,7 @@ Structured AI-assisted development. Work moves through file-based pipelines in `
 ```
 definition.md      project definition, single source of truth (/discover) — keep it current
 project-memory.md  known gotchas — read before working, append when you learn something non-obvious
+codebase-map.md    where code lives, files to copy — update when structure changes
 decisions/         ADRs: why significant choices were made (adr-decisions skill)
 design.md          design tokens (/design-system) — required before building UI
 manual-tasks/      instructions for actions only the user can do
@@ -14,7 +15,9 @@ todos/             NN-slug-todo.md lists (/todo-planner)
 tasks/{todo,in-progress,to-review,done}/
 steps/{todo,in-progress,done}/
 templates/         task.md, design.md, manual-task.md, adr.md, skills-guide.md
-verify.sh          runs the project's lint, typecheck, test and build with compact output
+verify.sh          lint, typecheck, test, build: compact output, full logs in .verify/, cached passes
+context.sh         a worker's starting context in one call
+queue.sh           which tasks or steps are ready, blocked or waiting
 ```
 
 ## Pipelines
@@ -27,7 +30,7 @@ verify.sh          runs the project's lint, typecheck, test and build with compa
 
 - Filenames: zero-padded number + hyphenated slug (`01-add-user-auth.md`); todo lists add `-todo`.
 - One task = one coherent unit of work; one step = one line of a todo list (a flat numbered list of small, verifiable steps).
-- Advance a status only after the work **and its verification** pass: run `workflow/verify.sh` (or the stack's checks with trimmed output), never raw `npm run` scripts. While iterating, narrow it (`--changed test`, `test -- <file>`); run it in full once before advancing. Never paste full logs.
+- Advance a status only after the work **and its verification** pass: run `workflow/verify.sh` (or the stack's checks with trimmed output), never raw `npm run` scripts. While iterating, narrow it (`--changed test`, `test -- <file>`); run it in full once before advancing (steps under `executor-auto` use `--changed`; the run ends with the full suite). Never paste full logs.
 - Spend tokens on the change: `grep -n` before reading, line ranges of large files, and the agents' fixed report formats.
 - Read `definition.md`, `project-memory.md` and the relevant ADRs before planning, implementing or reviewing.
 - Significant, hard-to-reverse technical decisions become ADRs in `decisions/`; supersede, never edit, an accepted ADR.

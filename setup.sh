@@ -134,6 +134,9 @@ copy_if_absent() {
   fi
 }
 
+# Scripts do framework em workflow/, atualizados a cada --update.
+WORKFLOW_SCRIPTS=(workflow/verify.sh workflow/context.sh workflow/queue.sh)
+
 # Arquivos que pertencem ao framework, relativos à raiz do projeto.
 managed_list() {
   local roots=(.agents/skills .agents/rules workflow/templates)
@@ -142,7 +145,7 @@ managed_list() {
   fi
   {
     (cd "$SCRIPT_DIR" && find "${roots[@]}" -type f ! -name '.DS_Store')
-    echo workflow/verify.sh
+    printf '%s\n' "${WORKFLOW_SCRIPTS[@]}"
   } | LC_ALL=C sort
 }
 
@@ -150,7 +153,8 @@ managed_list() {
 is_managed_path() {
   case "$1" in
     *..* | /*) return 1 ;;
-    .claude/agents/* | .claude/skills/* | .agents/skills/* | .agents/rules/* | workflow/templates/* | workflow/verify.sh) return 0 ;;
+    .claude/agents/* | .claude/skills/* | .agents/skills/* | .agents/rules/* | workflow/templates/*) return 0 ;;
+    workflow/verify.sh | workflow/context.sh | workflow/queue.sh) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -187,7 +191,9 @@ install_managed() {
       copy_if_absent "$SCRIPT_DIR/$f" "$TARGET/$f"
     fi
   done < "$list"
-  chmod +x "$TARGET/workflow/verify.sh"
+  for f in "${WORKFLOW_SCRIPTS[@]}"; do
+    chmod +x "$TARGET/$f"
+  done
   cp "$list" "$MANIFEST"
 }
 
@@ -205,11 +211,12 @@ if $UPDATE; then
   for name in "${BLOCK_FILES[@]}"; do
     install_block "$name"
   done
+  copy_if_absent "$SCRIPT_DIR/workflow/codebase-map.md" "$TARGET/workflow/codebase-map.md"
   mkdir -p "$TARGET/workflow/manual-tasks" "$TARGET/workflow/decisions"
   touch "$TARGET/workflow/manual-tasks/.gitkeep" "$TARGET/workflow/decisions/.gitkeep"
 
   echo "Workflow atualizado em: $TARGET"
-  echo "Atualizados: agentes, skills, regras, templates e workflow/verify.sh do framework, e o bloco ai-workflow das instruções."
+  echo "Atualizados: agentes, skills, regras, templates e scripts de workflow/ (verify.sh, context.sh, queue.sh) do framework, e o bloco ai-workflow das instruções."
   echo "Preservados: estado em workflow/, texto fora do bloco ai-workflow, agentes/skills/regras do projeto e .claude/settings.json."
   exit 0
 fi
@@ -222,6 +229,7 @@ for name in "${BLOCK_FILES[@]}"; do
 done
 copy_if_absent "$SCRIPT_DIR/workflow/definition.md" "$TARGET/workflow/definition.md"
 copy_if_absent "$SCRIPT_DIR/workflow/project-memory.md" "$TARGET/workflow/project-memory.md"
+copy_if_absent "$SCRIPT_DIR/workflow/codebase-map.md" "$TARGET/workflow/codebase-map.md"
 
 mkdir -p \
   "$TARGET/workflow/todos" \

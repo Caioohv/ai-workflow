@@ -11,15 +11,15 @@ One or more task paths in `workflow/tasks/to-review/`. No path → every task th
 
 ## Process
 
-1. Load context once for the whole run: the conventions part of `workflow/definition.md`, `workflow/project-memory.md`, and the ADRs in `workflow/decisions/` relevant to these tasks (`adr-decisions`). If you are continuing in the same session, you already have it.
+1. Load context once for the whole run: `workflow/context.sh <task paths> --with test-strategy` prints the tasks, the project context (conventions from `definition.md`, `project-memory.md`, the codebase map, an index of the ADRs) and the body of `test-strategy` and of every skill on their **Skills** lines. Open an ADR from the index only if it applies (`adr-decisions`). If you are continuing in the same session, you already have it: re-read only the task.
 2. For each task:
-   - Read the task file: spec, `## Summary`, earlier `## Review` rounds.
+   - From the task file: spec, `## Summary`, earlier `## Review` rounds.
    - Find its change: commits with its trailer (`git log --format=%h --grep='^Task: NN-slug$'`, then `git show <sha>`), plus the uncommitted changes (`git status --short`, `git diff HEAD`) when the task was the last one implemented. Open other files only for context the diff needs.
-   - **First review:** check every AC (met / unmet against the code and real output), `definition.md` conventions, in-scope bugs and edge cases, out-of-scope changes, relevant ADRs, and the checklists of the skills on its **Skills** line (load them).
+   - **First review:** check every AC (met / unmet against the code and real output), `definition.md` conventions, in-scope bugs and edge cases, out-of-scope changes, relevant ADRs, and the checklists of the skills on its **Skills** line.
    - **Fix round** (the task has `## Review`): check only that each issue of the latest round is resolved and the fix didn't break what it touches. Don't re-review the rest.
    - **Tests:** the diff adds behavior or fixes a bug → check it against the review lens of `test-strategy` (an AC with logic has a test at the right level; a fix has a regression test).
    - **Lenses, whatever the Skills line says:** the diff reaches a security surface (input, auth, data access, uploads, redirects, outbound URLs, secrets) → load `secure-coding` and check its ✘ list. It adds polling, timers, realtime, retries, list queries, outbound calls or I/O over a collection → load `performance` and check its ✘ list. Skip a lens the diff doesn't touch.
-3. Run `workflow/verify.sh` once for the run, after reading the diffs. A failing check caused by a reviewed change rejects that task.
+3. Run `workflow/verify.sh` once for the run, after reading the diffs. A check that already passed on this exact code prints `ok … (cached)`, usually from the implementer's last run. A failing check caused by a reviewed change rejects that task; grep the full log it names for details.
 4. In a batch, also look across tasks: duplicated helpers, diverging patterns for the same thing. Raise it on the later task.
 5. Decide each task with one shell command that writes and moves:
    - **approve** → move to `done/`.
